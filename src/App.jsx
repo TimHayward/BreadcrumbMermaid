@@ -387,7 +387,10 @@ export default function App() {
   // Clicking an element opens its quick-action bar (for types where Visimer
   // doesn't show one). Runs in the capture phase, before Visimer's handlers.
   function openQuickBar(event) {
-    if (event.target.closest('.quick-bar, .mw-popover')) return;
+    // The bar's dropdowns are rendered inside the canvas too (as .context-menu);
+    // a click in one must not count as a click on the canvas, or it would close
+    // the bar before a submenu such as Colour could open.
+    if (event.target.closest('.quick-bar, .mw-popover, .context-menu')) return;
     const start = pointerStart.current;
     const dragged = start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4;
     const svg = event.target.closest('svg');
