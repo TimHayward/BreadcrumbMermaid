@@ -1,0 +1,10 @@
+gantt
+  title Project plan
+  dateFormat YYYY-MM-DD
+  section Discovery
+    Requirements :a1, 2026-01-010, 10d
+    Design       : a2, after a1, 2d
+  section Delivery
+    Build        :b1, after a2, 20d
+    Test         :b2, after b1, 10d
+    Go live      :milestone, after b2, 0d

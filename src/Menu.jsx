@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 // A button that opens a dropdown menu. Items are { label, onSelect, disabled }
-// or { label, items: [...] } for a submenu, or { separator: true }.
+// or { label, items: [...] } for a submenu, { separator: true }, or
+// { heading } for a caption over the items after it.
 // Closes on outside click, Escape or after a selection. Up/Down move focus,
 // Right/Enter open a submenu and Left closes it.
 export default function Menu({ label, items, disabled, className = '', align = 'left' }) {
@@ -71,6 +72,7 @@ export default function Menu({ label, items, disabled, className = '', align = '
   function renderItems(list, parent) {
     return list.map((item, index) => {
       if (item.separator) return <li key={`sep-${index}`} role="separator" className="menu-separator" />;
+      if (item.heading) return <li key={`h-${index}`} role="presentation" className="menu-heading">{item.heading}</li>;
       if (item.items) {
         const expanded = parent === undefined && submenu === index;
         return (

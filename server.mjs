@@ -14,7 +14,7 @@ app.use((req, res, next) => {
   res.set('X-Frame-Options', 'DENY');
   res.set('Referrer-Policy', 'same-origin');
   if (req.path.startsWith('/api/')) res.set('Cache-Control', 'no-store');
-  if (req.method === 'PUT' && req.get('origin') && req.get('origin') !== `${req.protocol}://${req.get('host')}`) {
+  if (['PUT', 'POST', 'DELETE'].includes(req.method) && req.get('origin') && req.get('origin') !== `${req.protocol}://${req.get('host')}`) {
     return res.status(403).json({error: 'Cross-origin writes are not allowed.'});
   }
   next();
@@ -47,6 +47,26 @@ app.put('/api/diagrams/:name', (req, res) => {
     fs.renameSync(temp, req.diagramPath);
   } finally { if (fs.existsSync(temp)) fs.unlinkSync(temp); }
   res.json({revision:revision(req.body.code)});
+});
+app.delete('/api/diagrams/:name', (req, res) => {
+  try { fs.unlinkSync(req.diagramPath); }
+  catch (e) { if (e.code === 'ENOENT') return res.status(404).json({error:'Diagram not found.'}); throw e; }
+  res.json({deleted: true});
+});
+// Rename a diagram (used when its title changes). Refuses if it was changed
+// elsewhere, or if another diagram already has the new name.
+app.post('/api/diagrams/:name/move', (req, res) => {
+  const to = req.body?.to;
+  if (typeof to !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9 _-]{0,79}\.mmd$/.test(to)) return res.status(400).json({error: 'Use a name of 1–80 letters, numbers, spaces, hyphens or underscores, followed by .mmd.'});
+  let code;
+  try { code = fs.readFileSync(req.diagramPath, 'utf8'); }
+  catch (e) { if (e.code === 'ENOENT') return res.status(404).json({error:'Diagram not found.'}); throw e; }
+  if ((req.body.revision ?? null) !== revision(code)) return res.status(409).json({error:'This diagram was changed elsewhere. Reopen it to rename it.'});
+  const target = path.join(directory, to);
+  // On case-insensitive disks, renaming "plan" to "Plan" finds itself.
+  if (fs.existsSync(target) && fs.statSync(target).ino !== fs.statSync(req.diagramPath).ino) return res.status(409).json({error:`A diagram called “${to.slice(0, -4)}” already exists. Choose another name.`});
+  fs.renameSync(req.diagramPath, target);
+  res.json({revision:revision(code)});
 });
 const root = path.dirname(fileURLToPath(import.meta.url));
 app.use(express.static(path.join(root, 'dist')));

@@ -1,8 +1,12 @@
 // Client for the endpoints in server.mjs. Errors carry the server's own message.
 async function request(url, options) {
   const response = await fetch(url, options);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error || 'Request failed.');
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(body.error || `Request failed (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
   return body;
 }
 
@@ -16,3 +20,12 @@ export const saveDiagram = (file, code, revision) =>
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ code, revision })
   });
+
+export const moveDiagram = (file, to, revision) =>
+  request(`/api/diagrams/${encodeURIComponent(file)}/move`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to, revision })
+  });
+
+export const deleteDiagram = (file) => request(`/api/diagrams/${encodeURIComponent(file)}`, { method: 'DELETE' });

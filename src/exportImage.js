@@ -81,9 +81,11 @@ function declaredBounds(svg) {
 
 /**
  * Render `code` off-screen and return a cleaned, cropped SVG.
+ * `decorate(svg)`, if given, can add to the rendered SVG (while it is in the
+ * document, so it can be measured) before it is cropped.
  * Resolves to { svg: string, width: number, height: number }.
  */
-export async function renderExportSvg(mermaid, code) {
+export async function renderExportSvg(mermaid, code, { decorate } = {}) {
   // Off-screen but laid out normally (not visibility:hidden), so that the
   // visible-content measurement below sees the real computed styles.
   const host = document.createElement('div');
@@ -95,6 +97,7 @@ export async function renderExportSvg(mermaid, code) {
     const { svg: markup } = await mermaid.render(`export-${Date.now()}-${++renderCount}`, code, host);
     const svg = document.importNode(parseSvg(markup), true);
     host.replaceChildren(svg);
+    decorate?.(svg);
 
     const fallback = declaredBounds(svg);
     const drawn = visibleBounds(svg);

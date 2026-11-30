@@ -286,3 +286,11 @@ Staff,Support,15
 `
   }
 ];
+
+// The "+ New diagram" menu lists these first, in this order, under "Common";
+// the rest follow alphabetically under "More".
+const COMMON = ['flowchart', 'sequence', 'class', 'er', 'state', 'mindmap', 'gantt', 'timeline'];
+
+export const COMMON_TEMPLATES = COMMON.map((id) => TEMPLATES.find((template) => template.id === id)).filter(Boolean);
+export const OTHER_TEMPLATES = TEMPLATES.filter((template) => !COMMON.includes(template.id))
+  .sort((a, b) => a.label.localeCompare(b.label));

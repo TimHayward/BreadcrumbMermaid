@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { POINT_LINE, isQuadrantChart, pointLines } from './quadrantSource.js';
 
 // Ctrl/⌘ + drag to move a point on a quadrantChart.
 //
@@ -13,30 +14,12 @@ import { useEffect, useRef } from 'react';
 //   point coordinates map linearly onto it (y = 1 at the top);
 // - points are drawn in reverse source order (addPoints prepends).
 
-const POINT_LINE = /(:\s*)\[\s*(-?\d*\.?\d+)\s*,\s*(-?\d*\.?\d+)\s*\]/;
 const MIN_MOVE_PX = 3;
 
-const firstStatement = (code) =>
-  code.split('\n').find((line) => line.trim() && !line.trim().startsWith('%%'))?.trim() ?? '';
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const round = (value) => Math.round(value * 100) / 100;
 
-export const isQuadrantChart = (code) => /^quadrantChart\b/.test(firstStatement(code));
-
-// Line numbers of point definitions, in source order.
-function pointLines(lines) {
-  const header = lines.findIndex((line) => /^\s*quadrantChart\b/.test(line));
-  const result = [];
-  lines.forEach((line, index) => {
-    const text = line.trim();
-    if (index <= header || text.startsWith('%%') || /^(title|x-axis|y-axis|quadrant-\d|classDef)\b/.test(text)) return;
-    if (POINT_LINE.test(line)) result.push(index);
-  });
-  return result;
-}
-
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const round = (value) => Math.round(value * 100) / 100;
-
-function plotBounds(svg) {
+export function plotBounds(svg) {
   const rects = [...svg.querySelectorAll('g.quadrants rect')].map((rect) => rect.getBoundingClientRect());
   if (rects.length === 0) return null;
   const left = Math.min(...rects.map((r) => r.left));
@@ -44,6 +27,36 @@ function plotBounds(svg) {
   const right = Math.max(...rects.map((r) => r.right));
   const bottom = Math.max(...rects.map((r) => r.bottom));
   return right > left && bottom > top ? { left, top, right, bottom, width: right - left, height: bottom - top } : null;
+}
+
+// The source line of a rendered <g class="data-point">, or -1 when the drawn
+// points don't line up with the source (for example mid-render).
+export function pointSourceLine(svg, point, lines) {
+  const sourcePoints = pointLines(lines);
+  const drawn = [...svg.querySelectorAll('g.data-point')];
+  const position = drawn.indexOf(point);
+  if (position < 0 || drawn.length !== sourcePoints.length) return -1;
+  return sourcePoints[sourcePoints.length - 1 - position];
+}
+
+export const insideBounds = (bounds, x, y) =>
+  x >= bounds.left && x <= bounds.right && y >= bounds.top && y <= bounds.bottom;
+
+// Mermaid's quadrant numbering: 1 top right, 2 top left, 3 bottom left, 4 bottom right.
+export function quadrantAt(bounds, x, y) {
+  const right = x >= bounds.left + bounds.width / 2;
+  const top = y < bounds.top + bounds.height / 2;
+  return top ? (right ? 1 : 2) : right ? 4 : 3;
+}
+
+// The rendered <g class="quadrant"> for quadrant n, found by position.
+export function quadrantGroup(svg, n) {
+  const bounds = plotBounds(svg);
+  if (!bounds) return null;
+  return [...svg.querySelectorAll('g.quadrants g.quadrant')].find((group) => {
+    const rect = group.querySelector('rect')?.getBoundingClientRect();
+    return rect && quadrantAt(bounds, rect.left + rect.width / 2, rect.top + rect.height / 2) === n;
+  }) ?? null;
 }
 
 export function useQuadrantDrag(hostRef, code, setCode, setStatus) {
@@ -73,14 +86,12 @@ export function useQuadrantDrag(hostRef, code, setCode, setStatus) {
 
       const { code: source, setStatus: status } = latest.current;
       const lines = source.split('\n');
-      const sourcePoints = pointLines(lines);
-      const drawn = [...svg.querySelectorAll('g.data-point')];
       const bounds = plotBounds(svg);
-      if (!bounds || drawn.length !== sourcePoints.length) {
+      const lineIndex = pointSourceLine(svg, point, lines);
+      if (!bounds || lineIndex < 0) {
         status('Could not match this point to the source. Edit its coordinates in the source instead.');
         return;
       }
-      const lineIndex = sourcePoints[sourcePoints.length - 1 - drawn.indexOf(point)];
       const label = point.querySelector('text')?.textContent ?? 'point';
 
       const circle = point.querySelector('circle').getBoundingClientRect();

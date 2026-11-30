@@ -9,23 +9,29 @@ header { padding: 18px 24px; border-bottom: 1px solid #dce4df; background: #fff;
 header strong { font-size: 21px; }
 header span { color: #687b73; }
 .workspace { display: flex; height: calc(100dvh - 66px); }
-aside { width: 230px; flex-shrink: 0; padding: 20px; border-right: 1px solid #dce4df; overflow: auto; }
+aside { width: min(var(--library-width, 230px), 45vw); flex-shrink: 0; padding: 20px; border-right: 1px solid #dce4df; overflow: auto; }
 h2 { font-size: 13px; text-transform: uppercase; margin-top: 28px; color: #687b73; }
 .file { display: block; width: 100%; text-align: left; margin: 6px 0; overflow-wrap: anywhere; }
 main { flex: 1; min-width: 0; padding: 20px; display: flex; flex-direction: column; }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
 .toolbar input:not([hidden]) { flex: 1; min-width: 160px; }
 .status { min-height: 22px; color: #52695f; }
-.editors { display: grid; grid-template-columns: minmax(200px, 35%) minmax(0, 1fr); flex: 1; min-height: 300px; gap: 16px; }
+.editors { display: grid; grid-template-columns: minmax(200px, min(var(--source-width, 35%), calc(100% - 316px))) 16px minmax(0, 1fr); flex: 1; min-height: 300px; }
 .source { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
 .source textarea { flex: 1; resize: none; padding: 15px; border: 1px solid #cad8d2; border-radius: 8px; font: 14px/1.6 ui-monospace, monospace; min-height: 250px; }
 .preview { background: #fff; border: 1px solid #cad8d2; border-radius: 8px; min-height: 350px; overflow: hidden; display: flex; flex-direction: column; }
-.preview > div { flex: 1; min-height: 350px; }
+.preview > div:not(.quick-bar) { flex: 1; min-height: 350px; }
+.preview { position: relative; }
+/* The app's quick-action bar replaces Visimer's for these diagram types. */
+.preview.own-quick-bar .mw-popover:not(.quick-bar) { display: none !important; }
+.quick-bar .quick-icon, .quick-bar .mw-caret { display: inline-flex; }
+.preview .quick-selected { filter: drop-shadow(0 0 3px rgba(124, 92, 255, .95)) drop-shadow(0 0 6px rgba(124, 92, 255, .55)); }
 footer { font-size: 12px; color: #687b73; padding-top: 16px; }
 @media (max-width: 800px) {
   aside { width: 160px; }
   .editors { display: flex; flex-direction: column; }
   .workspace { height: auto; }
+  .splitter { display: none; }
   main { padding: 12px; }
   .preview { min-height: 450px; }
 }
@@ -54,3 +60,96 @@ footer { font-size: 12px; color: #687b73; padding-top: 16px; }
 .preview.quadrant-drag-ready g.data-point { cursor: grab; }
 .preview g.data-point.quadrant-dragging { cursor: grabbing; }
 .preview g.data-point.quadrant-dragging circle { stroke: #145b3b; stroke-width: 2px; }
+
+/* Added in 1.4.0: canvas context menu and hideable source pane. */
+
+.context-menu { position: fixed; z-index: 30; }
+.context-menu .context-root { position: static; min-width: 210px; }
+.context-menu .context-sub { top: -5px; left: calc(100% + 2px); right: auto; min-width: 180px; }
+.context-menu .context-sub-left { left: auto; right: calc(100% + 2px); }
+.context-menu button[data-item] { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; border-radius: 5px; padding: 7px 10px; background: none; white-space: nowrap; }
+.context-menu button[data-item]:hover, .context-menu button[data-item]:focus-visible, .context-menu button[data-item][aria-expanded="true"] { background: #e7f2ec; outline: none; }
+.context-menu button[data-item]:disabled { opacity: .45; cursor: default; background: none; }
+.menu-heading { padding: 6px 10px 3px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: #687b73; }
+.menu-label { flex: 1; }
+.menu-check { width: 1em; color: #145b3b; text-align: center; }
+.menu-swatch { width: 14px; height: 14px; flex-shrink: 0; border-radius: 3px; border: 1px solid rgba(25, 48, 42, .2); }
+.editors.source-hidden { grid-template-columns: minmax(0, 1fr); }
+
+/* Added in 1.4.0: dialogs for context-menu actions. */
+.form-dialog { width: min(420px, calc(100vw - 32px)); padding: 20px; border: 1px solid #cad8d2; border-radius: 10px; color: inherit; box-shadow: 0 12px 40px rgba(25, 48, 42, .2); }
+.form-dialog-wide { width: min(600px, calc(100vw - 32px)); }
+.form-dialog-medium { width: min(500px, calc(100vw - 32px)); }
+.form-dialog::backdrop { background: rgba(25, 48, 42, .28); }
+.form-dialog h2 { margin: 0 0 6px; font-size: 17px; text-transform: none; color: inherit; }
+.form-description { margin: 0 0 14px; font-size: 13px; color: #52695f; }
+.form-fields { display: grid; gap: 10px; }
+.form-dialog-wide .form-fields { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.form-heading { grid-column: 1 / -1; margin: 8px 0 0; font-size: 12px; text-transform: uppercase; color: #687b73; }
+.form-field { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+.form-field input, .form-field select { min-width: 0; padding: 7px 10px; }
+.form-color { grid-template-columns: minmax(0, 1fr) auto auto; }
+.form-color input[type="color"] { width: 44px; height: 32px; padding: 2px; cursor: pointer; }
+.form-default { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #52695f; cursor: pointer; }
+.form-default input { padding: 0; }
+.form-hint { grid-column: 2; font-size: 12px; color: #687b73; }
+.form-check { grid-template-columns: auto minmax(0, 1fr); justify-content: start; padding-left: calc(9.5em + 10px); cursor: pointer; }
+.form-check input { padding: 0; }
+.form-check .form-hint { display: block; }
+.form-checklist { align-items: start; }
+.form-checklist > div { display: flex; flex-wrap: wrap; gap: 4px 14px; max-height: 9em; overflow: auto; }
+.form-checklist label { display: flex; align-items: center; gap: 4px; }
+.form-checklist input { padding: 0; }
+.form-checklist .form-hint { flex-basis: 100%; }
+.form-error { margin: 12px 0 0; font-size: 13px; color: #b42318; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.form-extra { margin-right: auto; }
+button.primary { background: #145b3b; border-color: #145b3b; color: #fff; }
+button.primary:hover { background: #0f4a30; }
+@media (max-width: 520px) {
+  .form-dialog-wide .form-fields { grid-template-columns: 1fr; }
+  .form-field { grid-template-columns: 1fr; gap: 4px; }
+  .form-hint { grid-column: 1; }
+  .form-check { grid-template-columns: auto minmax(0, 1fr); padding-left: 0; }
+  .form-color { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+
+/* Added in 1.5.0: mindmap cross-links (drawn by mindmapLinks.js) and picking the idea to link to. */
+.preview .mindmap-link { cursor: context-menu; }
+.preview .mindmap-link:hover .mindmap-link-line { stroke-width: 3px; }
+.preview.picking, .preview.picking * { cursor: crosshair !important; }
+.preview.picking .nodes > .mindmap-node, .preview.picking .nodes > .mindmap-node * { cursor: pointer !important; }
+.preview.picking .nodes > .mindmap-node:hover > :is(rect, path, circle, polygon, ellipse) { stroke: #E8590C !important; stroke-width: 2.5px !important; }
+
+/* Added in 1.5.0: autosave state and the open diagram in the list. */
+.save-state { align-self: center; font-size: 13px; color: #687b73; white-space: nowrap; min-width: 7.5em; }
+.save-state.error { color: #b42318; font-weight: 600; }
+.files li.current .file { border-color: #145b3b; background: #e7f2ec; font-weight: 600; }
+
+/* Added in 1.5.0: deleting saved diagrams, hiding the diagram list, and resizable panes. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+header { gap: 16px; }
+.library-toggle { display: flex; align-items: center; padding: 6px; color: #52695f; }
+.library-toggle[aria-pressed="false"] { color: #145b3b; border-color: #9ac5b0; }
+.files { list-style: none; margin: 0; padding: 0; }
+.files li { display: flex; gap: 4px; margin: 6px 0; }
+.files .file { flex: 1; min-width: 0; margin: 0; }
+.file-delete { display: flex; align-items: center; padding: 0 7px; color: #687b73; opacity: .55; }
+.files li:hover .file-delete, .file-delete:focus-visible { opacity: 1; }
+.file-delete:hover:not(:disabled) { color: #b42318; border-color: #f0b4ae; background: #fdeceb; }
+button.primary.danger { background: #b42318; border-color: #b42318; }
+button.primary.danger:hover { background: #912018; }
+.splitter { position: relative; flex: 0 0 auto; cursor: col-resize; touch-action: none; outline: none; }
+.splitter::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; border-radius: 2px; background: transparent; transition: background .15s; }
+.splitter:hover::after, .splitter:focus-visible::after, .splitter:active::after { background: #6fae8f; }
+.library-splitter { width: 10px; margin: 0 -5px; z-index: 1; }
+.source-splitter { width: 16px; }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing * { cursor: col-resize !important; }
+
+/* Added in 1.5.0: Ctrl/⌘ + drag between nodes to link them (connectDrag.js). */
+.preview.connect-ready [data-mw-entity^="node:"], .preview.connect-ready [data-mw-entity^="state:"],
+.preview.connect-ready [data-mw-entity^="class:"], .preview.connect-ready [data-mw-entity^="entity:"] { cursor: crosshair; }
+.preview .connect-source, .preview .connect-target { filter: drop-shadow(0 0 4px #145b3b); }
+.connect-ghost { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 40; overflow: visible; }
+.connect-ghost line { stroke: #145b3b; stroke-width: 2; stroke-dasharray: 6 4; }
